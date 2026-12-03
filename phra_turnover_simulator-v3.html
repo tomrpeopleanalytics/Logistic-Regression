@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Turnover Risk Simulator — PHRA Workshop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].aggression-slider::-webkit-slider-thumb {
+      background: #dc2626;
+    }
+    input[type="range"].positive-slider::-webkit-slider-thumb {
+      background: #059669;
+    }
+    .gauge-transition {
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+    }
+    .bar-transition {
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header (Matching bg-blue-950) -->
+  <header class="bg-blue-950 text-white border-b border-blue-900 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-900 text-blue-200 border border-blue-800">
+            PHRA Workshop
+          </span>
+          <span class="text-xs text-blue-300 font-medium">Interactive Logistic Regression Simulator</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white mt-1">
+          Employee Turnover Risk Simulator
+        </h1>
+        <p class="text-sm text-blue-200">
+          Explore how workplace well-being, support, and culture shift an employee's likelihood of leaving.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleCalibrateBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-blue-800 bg-blue-900 text-blue-100 hover:bg-blue-800 transition">
+          <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          Facilitator: Model Weights
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Facilitator Calibration Panel -->
+    <div id="calibratePanel" class="hidden bg-slate-900 text-slate-100 border-t border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Model Calibration Panel (Facilitator Setup)</h2>
+            <p class="text-xs text-slate-400">
+              Pre-loaded with the exact coefficients fitted on your 500-employee workshop dataset. Adjust any weight below to test custom parameters.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="applyWeightsBtn" type="button"
+              class="text-xs px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold transition">
+              Apply Weights
+            </button>
+            <button id="resetWeightsBtn" type="button"
+              class="text-xs px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+              Reset to Dataset Defaults
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Intercept</label>
+            <input id="coefIntercept" type="number" step="0.0001" value="2.2573"
+              class="w-full px-2.5 py-1.5 text-sm rounded bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-emerald-400 mb-1">Mental Health</label>
+            <input id="coefMental" type="number" step="0.0001" value="-0.8557"
+              class="w-full px-2.5 py-1.5 text-sm rounded bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-emerald-400 mb-1">Coaching Support (Yes/No)</label>
+            <input id="coefCoaching" type="number" step="0.0001" value="-7.7333"
+              class="w-full px-2.5 py-1.5 text-sm rounded bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-emerald-400 mb-1">Manager Support</label>
+            <input id="coefManager" type="number" step="0.0001" value="-1.4010"
+              class="w-full px-2.5 py-1.5 text-sm rounded bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-rose-400 mb-1">Workplace Aggression</label>
+            <input id="coefAggression" type="number" step="0.0001" value="1.5936"
+              class="w-full px-2.5 py-1.5 text-sm rounded bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-6">
+
+    <!-- Quick Personas Bar (Light grey background with white profile cards) -->
+    <section class="bg-slate-200/80 rounded-2xl border border-slate-300 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Step 1: Choose an Employee Scenario (or Customize Below)</h2>
+          <p class="text-xs text-slate-600">Click a realistic employee profile calibrated to your dataset scales, then test HR interventions.</p>
+        </div>
+        <button id="saveBaselineBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 shadow-sm transition">
+          <span>📌 Pin Current Score as "Before" Baseline</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" data-persona="baseline"
+          class="persona-btn bg-white text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 shadow-sm transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-bold text-slate-800 group-hover:text-blue-700">Dataset Typical</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Median</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Mid-range well-being (4.5/10), no coaching, moderate manager support.</p>
+        </button>
+
+        <button type="button" data-persona="thriving"
+          class="persona-btn bg-white text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 shadow-sm transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-bold text-slate-800 group-hover:text-emerald-700">Thriving &amp; Coached</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium">Low Risk</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Strong well-being (8.0/10), active coaching, supportive manager.</p>
+        </button>
+
+        <button type="button" data-persona="toxic"
+          class="persona-btn bg-white text-left p-3.5 rounded-xl border border-slate-200 hover:border-rose-400 hover:bg-rose-50/40 shadow-sm transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-bold text-slate-800 group-hover:text-rose-700">Strained &amp; Exposed</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-medium">High Risk</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">High aggression (4.5/5), no coaching, low manager support (1.5/5.25).</p>
+        </button>
+
+        <button type="button" data-persona="watch"
+          class="persona-btn bg-white text-left p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 shadow-sm transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-bold text-slate-800 group-hover:text-amber-700">Uncoached &amp; Stressed</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">At Risk</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Low mental health (2.5/10), no coaching, moderate aggression (3.0/5).</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Inputs (7 cols) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Step 2: Adjust Workplace Survey Factors</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Matched to the exact measurement scales in your dataset.</p>
+        </div>
+
+        <!-- Factor 1: Coaching Support (Binary 0 / 1) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <span class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                Coaching Support
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Strongest Retention Lever
+                </span>
+              </span>
+              <p class="text-xs text-slate-500">Does the employee currently receive structured coaching support? (Yes = 1, No = 0)</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
+              <button id="coachingNoBtn" type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-sm">
+                No (0)
+              </button>
+              <button id="coachingYesBtn" type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                Yes (1)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Factor 2: Manager Support (1.25 to 5.25) -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <div>
+              <label for="sliderManager" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                Manager Support
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Protective Factor
+                </span>
+              </label>
+              <p class="text-xs text-slate-500">Supervisor responsiveness and backing (dataset range: 1.25 to 5.25).</p>
+            </div>
+            <div class="text-right">
+              <span id="valManager" class="text-lg font-extrabold text-emerald-700">3.25</span>
+              <span class="text-xs text-slate-400">/ 5.25</span>
+            </div>
+          </div>
+          <input id="sliderManager" type="range" min="1.25" max="5.25" step="0.25" value="3.25" class="w-full positive-slider">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>1.25 (Low Support)</span>
+            <span>3.25 (Moderate)</span>
+            <span>5.25 (High Support)</span>
+          </div>
+        </div>
+
+        <!-- Factor 3: Mental Health (1.0 to 10.0) -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <div>
+              <label for="sliderMental" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                Mental Health &amp; Well-Being
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Protective Factor
+                </span>
+              </label>
+              <p class="text-xs text-slate-500">Emotional resilience and psychological well-being (1 to 10 scale).</p>
+            </div>
+            <div class="text-right">
+              <span id="valMental" class="text-lg font-extrabold text-emerald-700">4.5</span>
+              <span class="text-xs text-slate-400">/ 10.0</span>
+            </div>
+          </div>
+          <input id="sliderMental" type="range" min="1.0" max="10.0" step="0.1" value="4.5" class="w-full positive-slider">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>1.0 (Severe Strain)</span>
+            <span>5.0 (Moderate)</span>
+            <span>10.0 (Thriving)</span>
+          </div>
+        </div>
+
+        <!-- Factor 4: Workplace Aggression (1 to 5) -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <div>
+              <label for="sliderAggression" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                Workplace Aggression
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  Risk Driver
+                </span>
+              </label>
+              <p class="text-xs text-slate-500">Exposure to hostility, incivility, or interpersonal conflict (1 to 5 scale).</p>
+            </div>
+            <div class="text-right">
+              <span id="valAggression" class="text-lg font-extrabold text-rose-600">3.0</span>
+              <span class="text-xs text-slate-400">/ 5.0</span>
+            </div>
+          </div>
+          <input id="sliderAggression" type="range" min="1" max="5" step="0.5" value="3.0" class="w-full aggression-slider">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>1.0 (Never)</span>
+            <span>3.0 (Moderate)</span>
+            <span>5.0 (Frequent)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Risk Prediction & Impact (5 cols) -->
+      <section class="lg:col-span-5 space-y-6">
+
+        <!-- Main Probability Gauge Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Step 3: Predicted Turnover Risk</h2>
+          </div>
+
+          <!-- Semi-Circular Gauge -->
+          <div class="flex flex-col items-center justify-center my-2">
+            <div class="relative w-56 h-32 flex items-end justify-center">
+              <svg class="w-56 h-32 overflow-visible" viewBox="0 0 220 120">
+                <!-- Background Arc -->
+                <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" />
+                <!-- Active Arc -->
+                <path id="gaugeArc" class="gauge-transition" d="M 20 110 A 90 90 0 0 1 200 110"
+                  fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"
+                  stroke-dasharray="282.74" stroke-dashoffset="200" />
+              </svg>
+              <div class="absolute bottom-1 text-center">
+                <div id="probDisplay" class="text-4xl font-extrabold text-slate-900 tracking-tight">20.2%</div>
+                <div class="text-xs font-medium text-slate-500">Estimated Probability of Leaving</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Classification Status Pill -->
+          <div id="verdictBox" class="mt-4 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-center transition-colors">
+            <div id="verdictBadge" class="text-sm font-extrabold text-emerald-800">
+              ✅ Predicted to Stay
+            </div>
+            <p id="verdictSubtext" class="text-xs text-emerald-700 mt-0.5">
+              Low turnover risk profile.
+            </p>
+          </div>
+
+          <!-- Before vs After Comparison Box -->
+          <div class="mt-4 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-600">Intervention Impact ("Before" vs. Now)</span>
+              <span id="deltaBadge" class="font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">No change yet</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[11px] text-slate-500">Pinned "Before" Risk</div>
+                <div id="baselineProbDisplay" class="text-base font-bold text-slate-700">20.2%</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-blue-50/60 border border-blue-200">
+                <div class="text-[11px] text-blue-600">Current Simulated Risk</div>
+                <div id="currentProbSmall" class="text-base font-bold text-blue-800">20.2%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Factor Strength Chart (Plain-English Impact Breakdown) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">What Drives Turnover Most?</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Bar length shows the strength of each factor's association with turnover in your dataset (absolute model coefficient).
+            </p>
+          </div>
+
+          <div id="impactBarsContainer" class="space-y-3.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span> Reduces turnover risk
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block"></span> Increases turnover risk
+            </span>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- Participant Guide (Without Workshop Prompts box) -->
+    <section class="bg-blue-950 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-blue-300">Participant Guide</span>
+        <h3 class="text-lg font-bold">How to Use This Simulation in Your HR Discussion</h3>
+        <p class="text-sm text-blue-100 leading-relaxed">
+          In this dataset, <strong>Coaching Support</strong> is a powerful protective buffer: employees who receive coaching almost never leave, even when facing workplace stress. Try loading the <em>"Strained &amp; Exposed"</em> profile, pinning it as your baseline, and testing how adding coaching or improving manager support shifts the employee's turnover risk.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Exact logistic regression coefficients fitted on your 500-row dataset
+    const DEFAULT_WEIGHTS = {
+      intercept: 2.257317,
+      mental: -0.855659,
+      coaching: -7.733265,
+      manager: -1.400973,
+      aggression: 1.593641
+    };
+
+    const PERSONAS = {
+      baseline: { mental: 4.5, coaching: 0, manager: 3.25, aggression: 3.0 },
+      thriving: { mental: 8.0, coaching: 1, manager: 4.50, aggression: 1.5 },
+      toxic:    { mental: 2.5, coaching: 0, manager: 1.50, aggression: 4.5 },
+      watch:    { mental: 2.5, coaching: 0, manager: 2.50, aggression: 3.0 }
+    };
+
+    let weights = { ...DEFAULT_WEIGHTS };
+    let coachingValue = 0;
+    const DECISION_CUTOFF = 0.50;
+    let pinnedBaselineProb = null;
+
+    // DOM Elements
+    const coachingNoBtn = document.getElementById('coachingNoBtn');
+    const coachingYesBtn = document.getElementById('coachingYesBtn');
+    const sliderManager = document.getElementById('sliderManager');
+    const sliderMental = document.getElementById('sliderMental');
+    const sliderAggression = document.getElementById('sliderAggression');
+
+    const valManager = document.getElementById('valManager');
+    const valMental = document.getElementById('valMental');
+    const valAggression = document.getElementById('valAggression');
+
+    const probDisplay = document.getElementById('probDisplay');
+    const currentProbSmall = document.getElementById('currentProbSmall');
+    const baselineProbDisplay = document.getElementById('baselineProbDisplay');
+    const deltaBadge = document.getElementById('deltaBadge');
+    const gaugeArc = document.getElementById('gaugeArc');
+
+    const verdictBox = document.getElementById('verdictBox');
+    const verdictBadge = document.getElementById('verdictBadge');
+    const verdictSubtext = document.getElementById('verdictSubtext');
+
+    const impactBarsContainer = document.getElementById('impactBarsContainer');
+
+    // Calibration inputs
+    const coefIntercept = document.getElementById('coefIntercept');
+    const coefMental = document.getElementById('coefMental');
+    const coefCoaching = document.getElementById('coefCoaching');
+    const coefManager = document.getElementById('coefManager');
+    const coefAggression = document.getElementById('coefAggression');
+
+    function setCoaching(val) {
+      coachingValue = val;
+      if (val === 1) {
+        coachingYesBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-sm';
+        coachingNoBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      } else {
+        coachingNoBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-sm';
+        coachingYesBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      }
+      updateSimulation();
+    }
+
+    coachingNoBtn.addEventListener('click', () => setCoaching(0));
+    coachingYesBtn.addEventListener('click', () => setCoaching(1));
+
+    function calculateProbability() {
+      const m = parseFloat(sliderMental.value);
+      const c = coachingValue;
+      const mgr = parseFloat(sliderManager.value);
+      const agg = parseFloat(sliderAggression.value);
+
+      const logit =
+        weights.intercept +
+        weights.mental * m +
+        weights.coaching * c +
+        weights.manager * mgr +
+        weights.aggression * agg;
+
+      return 1 / (1 + Math.exp(-logit));
+    }
+
+    function updateSimulation() {
+      // Update slider numeric readouts
+      valManager.textContent = parseFloat(sliderManager.value).toFixed(2);
+      valMental.textContent = parseFloat(sliderMental.value).toFixed(1);
+      valAggression.textContent = parseFloat(sliderAggression.value).toFixed(1);
+
+      const prob = calculateProbability();
+      const pct = prob < 0.001 ? '<0.1%' : (prob * 100).toFixed(1) + '%';
+
+      probDisplay.textContent = pct;
+      currentProbSmall.textContent = pct;
+
+      // Initialize pinned baseline on first load
+      if (pinnedBaselineProb === null) {
+        pinnedBaselineProb = prob;
+      }
+      baselineProbDisplay.textContent = pinnedBaselineProb < 0.001
+        ? '<0.1%'
+        : (pinnedBaselineProb * 100).toFixed(1) + '%';
+
+      // Delta calculation
+      const diffPct = (prob - pinnedBaselineProb) * 100;
+      if (Math.abs(diffPct) < 0.05) {
+        deltaBadge.textContent = 'No change from baseline';
+        deltaBadge.className = 'font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600';
+      } else if (diffPct < 0) {
+        deltaBadge.textContent = `${diffPct.toFixed(1)} pts lower risk`;
+        deltaBadge.className = 'font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+      } else {
+        deltaBadge.textContent = `+${diffPct.toFixed(1)} pts higher risk`;
+        deltaBadge.className = 'font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800';
+      }
+
+      // Semi-circle arc length is ~282.74
+      const arcLength = 282.74;
+      const offset = arcLength * (1 - prob);
+      gaugeArc.style.strokeDashoffset = offset;
+
+      // Color & Verdict logic
+      const isFlightRisk = prob >= DECISION_CUTOFF;
+      if (prob < 0.25) {
+        gaugeArc.style.stroke = '#10b981'; // Emerald
+      } else if (prob < DECISION_CUTOFF) {
+        gaugeArc.style.stroke = '#f59e0b'; // Amber
+      } else {
+        gaugeArc.style.stroke = '#e11d48'; // Rose
+      }
+
+      if (isFlightRisk) {
+        verdictBox.className = 'mt-4 p-3.5 rounded-xl border bg-rose-50 border-rose-200 text-center transition-colors';
+        verdictBadge.className = 'text-sm font-extrabold text-rose-800';
+        verdictBadge.textContent = '⚠️ Flagged as Flight Risk';
+        verdictSubtext.className = 'text-xs text-rose-700 mt-0.5';
+        verdictSubtext.textContent = 'Elevated turnover risk profile.';
+      } else if (prob >= 0.25) {
+        verdictBox.className = 'mt-4 p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-center transition-colors';
+        verdictBadge.className = 'text-sm font-extrabold text-amber-900';
+        verdictBadge.textContent = '👀 Moderate Risk (Stay Watchlist)';
+        verdictSubtext.className = 'text-xs text-amber-800 mt-0.5';
+        verdictSubtext.textContent = 'Moderate turnover risk profile.';
+      } else {
+        verdictBox.className = 'mt-4 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-center transition-colors';
+        verdictBadge.className = 'text-sm font-extrabold text-emerald-800';
+        verdictBadge.textContent = '✅ Predicted to Stay';
+        verdictSubtext.className = 'text-xs text-emerald-700 mt-0.5';
+        verdictSubtext.textContent = 'Low turnover risk profile.';
+      }
+    }
+
+    function renderImpactBars() {
+      const factors = [
+        { name: 'Coaching Support (Yes vs. No)', coef: weights.coaching, isBinary: true },
+        { name: 'Workplace Aggression', coef: weights.aggression, isBinary: false },
+        { name: 'Manager Support', coef: weights.manager, isBinary: false },
+        { name: 'Mental Health', coef: weights.mental, isBinary: false }
+      ];
+
+      // Sort by absolute strength descending
+      factors.sort((a, b) => Math.abs(b.coef) - Math.abs(a.coef));
+      const maxAbs = Math.max(...factors.map(f => Math.abs(f.coef)), 0.01);
+
+      impactBarsContainer.innerHTML = '';
+
+      factors.forEach(f => {
+        const absVal = Math.abs(f.coef);
+        const widthPct = Math.round((absVal / maxAbs) * 100);
+        const isRisk = f.coef > 0;
+
+        // Translate odds ratio into plain English % change
+        const oddsRatio = Math.exp(f.coef);
+        let plainInsight = '';
+        if (f.isBinary) {
+          plainInsight = isRisk
+            ? `Having coaching increases leaving odds`
+            : `Having coaching reduces leaving odds by >99%`;
+        } else {
+          const pctChange = Math.abs((oddsRatio - 1) * 100).toFixed(0);
+          plainInsight = isRisk
+            ? `+1 pt increases leaving odds by ~${pctChange}%`
+            : `+1 pt reduces leaving odds by ~${pctChange}%`;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs gap-2">
+            <span class="font-bold text-slate-800">${f.name}</span>
+            <span class="font-medium text-right ${isRisk ? 'text-rose-700' : 'text-emerald-700'}">${plainInsight}</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+            <div class="h-3 rounded-full bar-transition ${isRisk ? 'bg-rose-600' : 'bg-emerald-600'}"
+                 style="width: ${widthPct}%"></div>
+          </div>
+        `;
+        impactBarsContainer.appendChild(row);
+      });
+    }
+
+    // Event Listeners for Sliders
+    [sliderManager, sliderMental, sliderAggression].forEach(slider => {
+      slider.addEventListener('input', updateSimulation);
+    });
+
+    // Persona Buttons
+    document.querySelectorAll('.persona-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-persona');
+        const p = PERSONAS[key];
+        if (!p) return;
+
+        sliderMental.value = p.mental;
+        sliderManager.value = p.manager;
+        sliderAggression.value = p.aggression;
+        setCoaching(p.coaching);
+
+        // Automatically pin the persona's initial score as the "Before" baseline
+        pinnedBaselineProb = calculateProbability();
+        updateSimulation();
+      });
+    });
+
+    // Manual Pin Baseline Button
+    document.getElementById('saveBaselineBtn').addEventListener('click', () => {
+      pinnedBaselineProb = calculateProbability();
+      updateSimulation();
+    });
+
+    // Facilitator Calibration Toggle & Apply/Reset Buttons
+    const toggleCalibrateBtn = document.getElementById('toggleCalibrateBtn');
+    const calibratePanel = document.getElementById('calibratePanel');
+    toggleCalibrateBtn.addEventListener('click', () => {
+      calibratePanel.classList.toggle('hidden');
+    });
+
+    function applyCalibrationInputs() {
+      weights.intercept = parseFloat(coefIntercept.value) || 0;
+      weights.mental = parseFloat(coefMental.value) || 0;
+      weights.coaching = parseFloat(coefCoaching.value) || 0;
+      weights.manager = parseFloat(coefManager.value) || 0;
+      weights.aggression = parseFloat(coefAggression.value) || 0;
+
+      renderImpactBars();
+      updateSimulation();
+    }
+
+    document.getElementById('applyWeightsBtn').addEventListener('click', applyCalibrationInputs);
+
+    [coefIntercept, coefMental, coefCoaching, coefManager, coefAggression].forEach(input => {
+      input.addEventListener('input', applyCalibrationInputs);
+    });
+
+    document.getElementById('resetWeightsBtn').addEventListener('click', () => {
+      weights = { ...DEFAULT_WEIGHTS };
+      coefIntercept.value = weights.intercept.toFixed(4);
+      coefMental.value = weights.mental.toFixed(4);
+      coefCoaching.value = weights.coaching.toFixed(4);
+      coefManager.value = weights.manager.toFixed(4);
+      coefAggression.value = weights.aggression.toFixed(4);
+
+      renderImpactBars();
+      updateSimulation();
+    });
+
+    // Initialize
+    renderImpactBars();
+    updateSimulation();
+  </script>
+</body>
+</html>
